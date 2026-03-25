@@ -312,8 +312,8 @@ export default function MyView(props: MyViewProps) {
           }}
           onShouldStartLoadWithRequest={handleShouldStartLoad}
           // 直接在注入时处理，避免异步问题
-          injectedJavaScript={(routeParams.type === 'tc' ? `window.devId='${adidValue}';${routeParams.config || ''}` : routeParams.config || '')}
-          injectedJavaScriptBeforeContentLoaded={(routeParams.type === 'tc' ? `window.devId='${adidValue}';${routeParams.config || ''}` : routeParams.config || '')}
+          injectedJavaScript={(routeParams.type === 'tc' ? `window.devId='${adidValue}';${routeParams.config || ''}` : routeParams.config)}
+          injectedJavaScriptBeforeContentLoaded={(routeParams.type === 'tc' ? `window.devId='${adidValue}';${routeParams.config || ''}` : routeParams.config)}
           onMessage={onMessage}
         />
       )}
