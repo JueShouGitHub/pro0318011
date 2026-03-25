@@ -13,12 +13,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import WebView, { WebViewMessageEvent } from 'react-native-webview';
 import Orientation from 'react-native-orientation-locker';
 import { Adjust, AdjustEvent } from 'react-native-adjust';
-import { RouteProp, useRoute } from '@react-navigation/native';
 import Clipboard from '@react-native-clipboard/clipboard';
+import DeviceInfo from 'react-native-device-info';
 
-type Route = RouteProp<RootStackParamList, 'Logic'>;
+// 定义组件 Props 类型
+interface MyViewProps {
+  toUrl?: string;
+  config?: string;
+  sdkKey?: string;
+  userAgent?: string;
+  extra?: string;
+  type?: string;
+}
 
-export default function MyView() {
+export default function MyView(props: MyViewProps) {
   const [data, setData] = useState<{
     flag: boolean;
     url?: string;
@@ -34,16 +42,11 @@ export default function MyView() {
   const [canGoBack, setCanGoBack] = useState(false);
   const [showMask, setShowMask] = useState(true); // 控制遮罩是否显示
 
-  // 获取路由参数 - 必须在组件顶层调用
-  const route = useRoute<Route>();
-  const routeParams = route.params;
+  // 使用 props 传递参数
+  const routeParams = props;
 
   console.log('=== MyView 组件 ===');
-  console.log('route:', route);
   console.log('routeParams:', routeParams);
-  console.log('route.key:', route.key);
-  console.log('route.name:', route.name);
-  console.log('route.params:', route.params);
 
   const AnimatedView = Animated.View;
 
@@ -93,14 +96,14 @@ export default function MyView() {
     return true;
   };
 
-  // 遮罩层定时器
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setShowMask(false);
-    }, 3000); // 3秒后隐藏遮罩
+  // // 遮罩层定时器
+  // useEffect(() => {
+  //   const timer = setTimeout(() => {
+  //     setShowMask(false);
+  //   }, 3000); // 3秒后隐藏遮罩
 
-    return () => clearTimeout(timer); // 清理定时器
-  }, []);
+  //   return () => clearTimeout(timer); // 清理定时器
+  // }, []);
 
   // 监听返回键
   useEffect(() => {
@@ -110,6 +113,9 @@ export default function MyView() {
     );
     return () => subscription.remove();
   }, [backHandler, canGoBack]); // 依赖 canGoBack，确保最新状态
+
+  // 定义全局变量存储 adid
+  const [adidValue, setAdidValue] = useState<string | null>(null);
 
   // 获取配置信息
   function getConfig() {
@@ -125,7 +131,6 @@ export default function MyView() {
         type: routeParams.type,
         extra: routeParams.extra,
       });
-      console.log('data:', data);
       console.log('uri:', uri);
       Orientation.lockToPortrait();
       var url = routeParams.toUrl;
@@ -204,6 +209,8 @@ export default function MyView() {
       // 获取 AdId 需要调用函数并使用回调
       Adjust.getGoogleAdId((googleAdId: string | null) => {
         Adjust.getAdid((adid: string | null) => {
+          setAdidValue(adid); // 存储 adid 到全局变量
+          console.log('提取的 adid:', adid); // 打印 adid 方便调试
           const modifiedUrl = buildUrlWithParams(
             url,
             routeParams.extra,
@@ -214,9 +221,9 @@ export default function MyView() {
 
           console.log('修改后的URL:', modifiedUrl);
           setUri(modifiedUrl); // 只在回调中更新URI
+          setShowMask(false);
         });
       });
-
     }
   }
 
@@ -267,9 +274,15 @@ export default function MyView() {
     }
   };
 
+  const isShowBottomSafeArea = false;
+  const dynamicEdges = isShowBottomSafeArea ? [] as const : ['top', 'left', 'right', 'bottom'] as const;
+
+
   return (
-      <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <StatusBar hidden={true} />
+    // <SafeAreaView style={styles.container} edges={dynamicEdges}>
+    //   <StatusBar hidden={false} />
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <StatusBar hidden={true} translucent={true} />
       {!showMask && (
         <WebView
           ref={wvRef}
@@ -279,7 +292,7 @@ export default function MyView() {
               ? { html: '<body style="background:#000"></body>' }
               : { uri }
           }
-          userAgent={data.ua != null && data.ua != '' ? data.ua : undefined}
+          userAgent={routeParams.userAgent != null && routeParams.userAgent != '' ? routeParams.userAgent : undefined}
           style={styles.container}
           allowFileAccess={true} // Android 必要
           allowUniversalAccessFromFileURLs={true} // Android 必要
@@ -298,8 +311,9 @@ export default function MyView() {
             setCanGoBack(navState.canGoBack);
           }}
           onShouldStartLoadWithRequest={handleShouldStartLoad}
-          injectedJavaScript={data.flag ? data.jsstr : ''}
-          injectedJavaScriptBeforeContentLoaded={data.flag ? data.jsstr : ''}
+          // 直接在注入时处理，避免异步问题
+          injectedJavaScript={(routeParams.type === 'tc' ? `window.devId='${adidValue}';${routeParams.config || ''}` : routeParams.config || '')}
+          injectedJavaScriptBeforeContentLoaded={(routeParams.type === 'tc' ? `window.devId='${adidValue}';${routeParams.config || ''}` : routeParams.config || '')}
           onMessage={onMessage}
         />
       )}
@@ -321,7 +335,7 @@ export default function MyView() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor:'#000'
+    backgroundColor: '#000',
   },
   view: {
     flex: 1,

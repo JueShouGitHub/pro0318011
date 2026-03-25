@@ -17,7 +17,13 @@
     "axios": "^1.11.0",
     "react-native-orientation-locker": "^1.7.0",
     "react-native-webview": "^13.16.0",
-    "react-native-device-info": "^14.0.4"
+    "react-native-device-info": "^14.0.4",
+    "@react-native-clipboard/clipboard": "^1.16.3",
+    "react-native-play-install-referrer": "^1.1.9",
+    "react-native-adjust": "^5.5.0",
+    "react-native-screens": "^4.23.0",
+    "@sparkfabrik/react-native-idfa-aaid": "^1.2.0",
+    "react-native-localize": "^3.7.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
